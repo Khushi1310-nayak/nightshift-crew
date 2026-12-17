@@ -1,0 +1,21 @@
+{
+  "name": "nightshift-crew",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Overnight tech-debt crew: Omega agents that read SonarQube issues, fix them with Tirion, and verify with the quality gate before committing.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "crew": "node src/crew/supervisor.mjs",
+    "crew:resume": "node src/crew/supervisor.mjs --resume",
+    "report": "node src/crew/report.mjs"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.4.2",
+    "@future-agi/omega-memory": "^1.4.2",
+    "@future-agi/omega-sdk": "^1.4.2"
+  }
+}
