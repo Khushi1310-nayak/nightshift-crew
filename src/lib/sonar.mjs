@@ -16,7 +16,9 @@ function buildUrl(hostUrl, path, params = {}) {
 }
 
 function authHeader(token) {
-  return "Basic " + Buffer.from(":" + token).toString("base64");
+  // SonarQube Cloud accepts the user token as a bearer token (Basic with an
+  // empty user is rejected with 401 since the API moved to Bearer).
+  return "Bearer " + token;
 }
 
 async function fetchJson(fetchImpl, url, token, organization) {
