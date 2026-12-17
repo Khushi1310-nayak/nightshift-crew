@@ -5,6 +5,9 @@ Built for the [WeMakeDevs Night Shift](https://www.wemakedevs.org/hackathons/nig
 
 The chore: **triaging and fixing SonarQube Cloud issues**. The crew reads the issue list, hands each fix to Tirion, runs the tests, pushes, waits for SonarQube's analysis of that exact commit, reads the quality gate, and only keeps the fix when the gate passes.
 
+- Repository: https://github.com/Khushi1310-nayak/nightshift-crew
+- SonarQube Cloud project: https://sonarcloud.io/project/overview?id=Khushi1310-nayak_nightshift-crew
+
 ## The crew
 
 | Agent | Role |
