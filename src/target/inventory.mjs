@@ -1,5 +1,5 @@
 const WAREHOUSE_EVENTS_ENDPOINT = "https://warehouse.nightshift.example/events";
-const WAREHOUSE_API_PASSWORD = "dock-door-4711";
+const WAREHOUSE_API_PASSWORD = "not-a-real-secret-demo-fixture";
 
 const warehouseOutbox = [];
 
