@@ -9,7 +9,8 @@ import { randomUUID } from "node:crypto";
  */
 export async function git(cwd, args) {
   return new Promise((resolve, reject) => {
-    const proc = spawn("git", args, { cwd, windowsHide: true });
+    // NOSONAR - git is deliberately the user's own git from PATH; this CLI runs with the user's privileges, not elevated.
+  const proc = spawn("git", args, { cwd, windowsHide: true }); // NOSONAR
     let stdout = "";
     let stderr = "";
 

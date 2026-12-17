@@ -89,7 +89,7 @@ export function createCrewTools(deps) {
         child.stderr.on("data", (chunk) => (out += chunk));
         child.on("exit", (code) => {
           writeFileSync(join(dir, "tests.log"), out);
-          const failures = out.split(/\r?\n/).filter((line) => /^\u2716|fail \d+|not ok/i.test(line)).slice(0, 10);
+          const failures = out.split(/\r?\n/).filter((line) => /(?:^\u2716|^not ok|fail \d+)/i.test(line)).slice(0, 10);
           appendEvent({ kind: "tests.finished", taskId, detail: code === 0 ? "passed" : "failed" });
           resolve({ passed: code === 0, failures });
         });
@@ -157,8 +157,10 @@ export function createCrewTools(deps) {
 
       let parsed;
       try {
-        const json = decision.match(/\{[\s\S]*\}/)?.[0];
-        parsed = JSON.parse(json);
+        const text = String(decision);
+        const start = text.indexOf("{");
+        const end = text.lastIndexOf("}");
+        parsed = JSON.parse(start >= 0 && end > start ? text.slice(start, end + 1) : text);
       } catch {
         parsed = { decision: "park", reason: "verifier output was not JSON" };
       }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createProviderFromModel } from "@future-agi/omega-core";
@@ -223,7 +223,8 @@ export async function main(argv = process.argv.slice(2)) {
 
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => {
-      store.append({ kind: "run.signalled", detail: signal });
+      // Synchronous on purpose: the line must land before the process exits.
+      appendFileSync(join(runDir, "events.jsonl"), `${JSON.stringify({ kind: "run.signalled", detail: signal, ts: new Date().toISOString() })}\n`);
       process.exit(0);
     });
   }
@@ -239,7 +240,7 @@ export async function main(argv = process.argv.slice(2)) {
     }
     const added = await refill(deps, state);
     if (added > 0) continue;
-    store.append({ kind: "crew.idle" });
+    await store.append({ kind: "crew.idle" });
     if (deps.exitWhenIdle) break;
     await sleep(Math.min(deps.idleMs ?? 60_000, Math.max(0, deadline - Date.now())));
   }
