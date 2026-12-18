@@ -52,10 +52,11 @@ export function verifierAgent(model) {
     id: "verifier",
     name: "Verifier",
     instructions: [
-      "You are the Verifier of an overnight tech-debt crew. You get one task's result JSON: tirion exit, test result, commit sha, analysis revision and SonarQube quality gate.",
-      "Rules:",
-      '- If tests passed AND the gate status is "OK": decision "accept".',
-      '- If tests passed but the gate is red on new code: decision "retry" (one retry is allowed) unless the failed condition is unrelated to this task, in which case "park".',
+      "You are the Verifier of an overnight tech-debt crew. You get one task's result JSON: tirion exit, test result, commit sha, analysis revision and SonarQube quality gate (status, failed conditions, newFailures versus the baseline, targetStillOpen).",
+      "The quality gate is project-wide: one fixed issue does not turn it green while other pre-existing issues remain. Rules:",
+      '- If tests passed AND targetStillOpen is false AND newFailures is empty: decision "accept".',
+      '- If tests passed but newFailures is not empty (this fix made the gate worse): decision "retry" when attempts < 2, else "park".',
+      '- If tests passed and targetStillOpen is true: decision "retry" when attempts < 2, else "park".',
       '- If tests failed or Tirion failed: decision "park" when this is already a retry, else "retry".',
       "Answer with STRICT JSON only:",
       '{"decision":"accept"|"retry"|"park","reason":"one sentence"}'

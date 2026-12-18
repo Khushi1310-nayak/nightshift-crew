@@ -101,10 +101,10 @@ export function createCrewTools(deps) {
     name: "commit_fix",
     description: "Commit the working tree with a message naming the issue. Idempotent: returns the recorded sha when already committed.",
     inputSchema: { taskId: "string", issueKey: "string" },
-    execute: ({ taskId, issueKey }) => {
+    execute: async ({ taskId, issueKey }) => {
       const task = taskOf(taskId);
-      if (task.commitSha && git.hasCommit(task.commitSha)) return { sha: task.commitSha, skipped: true };
-      const sha = git.commitAll(`fix(${issueKey}): ${task.rule ?? "sonar issue"}\n\nNight Shift crew task ${taskId}.`);
+      if (task.commitSha && (await git.hasCommit(task.commitSha))) return { sha: task.commitSha, skipped: true };
+      const sha = await git.commitAll(`fix(${issueKey}): ${task.rule ?? "sonar issue"}\n\nNight Shift crew task ${taskId}.`);
       if (!sha) {
         appendEvent({ kind: "commit.empty", taskId });
         return { sha: null, skipped: "no-changes" };
@@ -123,7 +123,7 @@ export function createCrewTools(deps) {
       const task = taskOf(taskId);
       if (!task.commitSha) return { analyzed: false, reason: "no-commit" };
       if (task.analysisRevision === task.commitSha) return { analyzed: true, revision: task.commitSha, cached: true }; // idempotent
-      git.push();
+      await git.push();
       appendEvent({ kind: "analysis.waiting", taskId, detail: task.commitSha.slice(0, 8) });
       const analysis = await sonar.waitForAnalysis({ revision: task.commitSha });
       updateTask(taskId, { analysisRevision: task.commitSha, analysisDate: analysis.date ?? null });
@@ -138,11 +138,26 @@ export function createCrewTools(deps) {
     inputSchema: { taskId: "string" },
     execute: async ({ taskId }) => {
       const gate = await sonar.qualityGate();
+      const task = taskOf(taskId);
+      let targetStillOpen = null;
+      try {
+        const open = await sonar.listIssues();
+        targetStillOpen = open.some((issue) => issue.key === task.issueKey);
+      } catch {
+        // Issue check is best effort; the gate still counts.
+      }
+      const state = getState();
+      if (!state.baselineGate) {
+        state.baselineGate = { status: gate.status, failed: (gate.conditions ?? []).filter((c) => c.status !== "OK").map((c) => c.metric) };
+        saveState(state);
+      }
+      const failed = (gate.conditions ?? []).filter((c) => c.status !== "OK").map((c) => c.metric);
+      const newFailures = failed.filter((metric) => !(state.baselineGate.failed ?? []).includes(metric));
       const dir = taskDir(taskId);
       mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, "gate.json"), JSON.stringify(gate, null, 2));
-      appendEvent({ kind: "gate.checked", taskId, status: gate.status, detail: (gate.failed ?? []).map((c) => c.metric).join(",") });
-      return { status: gate.status, failed: gate.failed ?? [] };
+      writeFileSync(join(dir, "gate.json"), JSON.stringify({ gate, targetStillOpen, baseline: state.baselineGate }, null, 2));
+      appendEvent({ kind: "gate.checked", taskId, status: gate.status, detail: `failed: ${failed.join(",") || "none"}; new: ${newFailures.join(",") || "none"}; target open: ${targetStillOpen}` });
+      return { status: gate.status, failed, newFailures, targetStillOpen, baseline: state.baselineGate };
     }
   });
 
@@ -150,7 +165,7 @@ export function createCrewTools(deps) {
     name: "finalize_task",
     description: "Apply the Verifier's decision: keep the fix, revert and requeue, or revert and park.",
     inputSchema: { taskId: "string", decision: "string" },
-    execute: ({ taskId, decision }) => {
+    execute: async ({ taskId, decision }) => {
       // Double-apply guard: a resumed step that already finalized is a no-op.
       const task = taskOf(taskId);
       if (["done", "parked", "failed"].includes(task.status)) return { alreadyFinalized: true, status: task.status };
@@ -173,9 +188,9 @@ export function createCrewTools(deps) {
         return { status: "done", decision: verdict };
       }
 
-      if (task.commitSha && git.hasCommit(task.commitSha)) {
-        git.revertCommit(task.commitSha);
-        git.push();
+      if (task.commitSha && (await git.hasCommit(task.commitSha))) {
+        await git.revertCommit(task.commitSha);
+        await git.push();
         appendEvent({ kind: "commit.reverted", taskId, detail: task.commitSha.slice(0, 8) });
       }
 
