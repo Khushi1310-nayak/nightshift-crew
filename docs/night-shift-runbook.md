@@ -22,6 +22,11 @@ Start-Process node -ArgumentList "src/crew/supervisor.mjs --hours 6.5" `
 
 `6.5` hours gives a 30 minute margin over the required 6.
 
+**Start late.** The OpenRouter free quota resets at 05:30 IST (midnight UTC). A shift
+started at 23:30 IST runs 6.5 hours and crosses the reset, so it uses today's leftover
+requests and then a fresh 50. (Adding $10 of OpenRouter credit lifts the cap to
+1000/day and makes this timing irrelevant.)
+
 ## Watch it work
 
 ```powershell
