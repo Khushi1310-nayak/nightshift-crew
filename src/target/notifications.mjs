@@ -9,12 +9,7 @@ const DIGEST_SUBJECT = "Night shift digest";
  */
 export function buildNotification(order, channel) {
   const orderId = order?.orderId ?? "unknown";
-  let prefix = "";
-  if (channel === "email") {
-    prefix = `[${orderId}]`;
-  } else {
-    prefix = `[${orderId}]`;
-  }
+  const prefix = `[${orderId}]`;
   if (channel === "sms") {
     return `${prefix} SMS ${DIGEST_SUBJECT}`;
   }

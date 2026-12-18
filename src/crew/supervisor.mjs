@@ -63,7 +63,17 @@ const runDirs = (runsDir) =>
 function makeStore(runDir) {
   const statePath = join(runDir, "state.json");
   return {
-    get: () => JSON.parse(readFileSync(statePath, "utf8")),
+    get: () => {
+      try {
+        return JSON.parse(readFileSync(statePath, "utf8"));
+      } catch (error) {
+        if (error.code === "EMFILE") {
+          const resources = process.getActiveResourcesInfo();
+          console.error(`EMFILE reading state: ${resources.length} active resources`, resources.slice(0, 20));
+        }
+        throw error;
+      }
+    },
     save: (state) => {
       writeFileSync(`${statePath}.tmp`, JSON.stringify(state, null, 2));
       renameSync(`${statePath}.tmp`, statePath);
