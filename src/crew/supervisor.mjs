@@ -155,7 +155,18 @@ async function runOneTask({ task, resuming }, deps) {
   deps.appendEvent({ kind: "task.picked", taskId: current.taskId, detail: resuming ? "resume" : `attempt ${current.attempts}` });
 
   try {
-    await runTask({ task: current, deps });
+    const outcome = await runTask({ task: current, deps });
+    // A workflow can end "failed" without throwing (e.g. the model was rate-limited
+    // past its retries). Put the task back in the queue so the shift keeps going.
+    if (outcome?.status === "failed") {
+      const detail = String(outcome.output?.error ?? "workflow failed").slice(0, 300);
+      deps.appendEvent({ kind: "task.error", taskId: current.taskId, detail });
+      const after = deps.getState();
+      const item = after.queue.find((entry) => entry.taskId === task.taskId);
+      item.status = (item.attempts ?? 1) >= 2 ? "failed" : "queued";
+      item.reason = detail;
+      deps.saveState(after);
+    }
   } catch (error) {
     deps.appendEvent({ kind: "task.error", taskId: current.taskId, detail: String(error?.message ?? error).slice(0, 300) });
     const after = deps.getState();
