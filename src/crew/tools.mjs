@@ -21,7 +21,7 @@ import { tool } from "@future-agi/omega-core";
  */
 export function createCrewTools(deps) {
   const { root, runDir, sonar, git, runTirionImpl, getState, saveState, appendEvent } = deps;
-  const testArgs = deps.testArgs ?? ["--test", "test/target/*.test.mjs"];
+  const testArgs = deps.testArgs ?? ["--test", "test/target"];
 
   const taskDir = (taskId) => join(runDir, "tasks", taskId);
   const taskOf = (taskId) => {
@@ -49,7 +49,7 @@ export function createCrewTools(deps) {
       if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8")); // idempotent
       const issue = await sonar.issueDetails(task.issueKey);
       writeFileSync(file, JSON.stringify(issue, null, 2));
-      appendEvent({ kind: "task.prepared", taskId, detail: `${issue.rule} ${issue.component}:${issue.line}` });
+      appendEvent({ kind: "task.prepared", taskId, detail: `${issue.rule} ${issue.file}:${issue.line}` });
       return issue;
     }
   });
