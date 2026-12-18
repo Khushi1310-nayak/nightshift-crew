@@ -136,7 +136,7 @@ export function buildRealDeps({ cfg, runDir, store }) {
 
 /** Next task: an interrupted one (resume it) first, then the queue. */
 export function pickTask(state) {
-  const interrupted = state.queue.find((task) => TRANSIENT.includes(task.status));
+  const interrupted = state.queue.find((task) => TRANSIENT.includes(task.status) && (task.attempts ?? 0) < 2);
   if (interrupted) return { task: interrupted, resuming: true };
   const queued = state.queue.find((task) => task.status === "queued" && (task.attempts ?? 0) < 2);
   return queued ? { task: queued, resuming: false } : null;
@@ -145,9 +145,9 @@ export function pickTask(state) {
 async function runOneTask({ task, resuming }, deps) {
   const state = deps.getState();
   const current = state.queue.find((item) => item.taskId === task.taskId);
+  current.attempts = (current.attempts ?? 0) + 1; // every pick counts, resume included
   if (!resuming) {
     current.status = "fixing";
-    current.attempts = (current.attempts ?? 0) + 1;
     state.stats.tasksStarted = (state.stats.tasksStarted ?? 0) + 1;
   }
   state.currentTaskId = current.taskId;
@@ -236,6 +236,7 @@ export async function main(argv = process.argv.slice(2)) {
     const picked = pickTask(state);
     if (picked) {
       await runOneTask(picked, deps);
+      await sleep(2000); // pace retries so a failing task cannot spin
       continue;
     }
     const added = await refill(deps, state);
