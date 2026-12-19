@@ -64,7 +64,8 @@ runs/<runId>/
 Model providers are split so the two pools last the night:
 
 - **Omega agent steps** (Scout/Fixer/Verifier/Scribe): Groq via `CREW_MODEL=groq:openai/gpt-oss-120b` (about 100 requests/day on the free tier).
-- **Tirion sessions** (the heavy consumer, 30-50 requests per fix): OpenRouter with `z-ai/glm-5.3:free` (50 requests/day) - Tirion's base prompt (~11k tokens) is too large for Groq's free 8k TPM limit.
+- **Tirion sessions** (the heavy consumer, 30-50 requests per fix): Google Gemini free tier via `GEMINI_API_KEY` (`gemini-3.5-flash`), because it has the most generous free request budget; Groq's free 8k TPM cannot fit Tirion's ~11k-token base prompt.
+- **OpenRouter** (`z-ai/glm-5.3:free`, 50 requests/day) stays as a fallback profile.
 - On 429/quota errors the crew requeues the task with a 45-minute cooldown instead of burning an attempt, so quota that resets mid-night gets used.
 - The crew makes at most 1-2 Omega agent calls per task and refills the queue by re-scanning, not by re-planning with a model.
 
