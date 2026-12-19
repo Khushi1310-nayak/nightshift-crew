@@ -59,14 +59,14 @@ runs/<runId>/
   morning-report.md   # handover written at the end
 ```
 
-## Quota discipline (OpenRouter free tier)
+## Quota discipline
 
-OpenRouter free models allow 50 requests/day. Tirion sessions are the heavy
-consumers, so the crew:
+Model providers are split so the two pools last the night:
 
-- makes at most 1-2 Omega agent calls per task,
-- retries on 429 with backoff and keeps the queue on disk,
-- refills the queue by re-scanning instead of re-planning with a model.
+- **Omega agent steps** (Scout/Fixer/Verifier/Scribe): Groq via `CREW_MODEL=groq:openai/gpt-oss-120b` (about 100 requests/day on the free tier).
+- **Tirion sessions** (the heavy consumer, 30-50 requests per fix): OpenRouter with `z-ai/glm-5.3:free` (50 requests/day) - Tirion's base prompt (~11k tokens) is too large for Groq's free 8k TPM limit.
+- On 429/quota errors the crew requeues the task with a 45-minute cooldown instead of burning an attempt, so quota that resets mid-night gets used.
+- The crew makes at most 1-2 Omega agent calls per task and refills the queue by re-scanning, not by re-planning with a model.
 
 ## Environment
 

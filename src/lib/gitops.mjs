@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { promises as fs } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -40,11 +41,20 @@ export async function currentSha(cwd) {
 }
 
 /**
- * Commit all changes with a message. Returns the new commit SHA.
+ * Commit changes with a message. With `paths`, only those paths are staged
+ * (missing ones are skipped) so run artifacts and stray files never slip in.
+ * Returns the new commit SHA.
  */
-export async function commitAll(cwd, message) {
-  const { code: addCode, stderr: addStderr } = await git(cwd, ["add", "-A"]);
+export async function commitAll(cwd, message, paths) {
+  const existing = (paths ?? []).filter((path) => existsSync(join(cwd, path)));
+  const addArgs = existing.length > 0 ? ["add", "--", ...existing] : ["add", "-A"];
+  const { code: addCode, stderr: addStderr } = await git(cwd, addArgs);
   if (addCode !== 0) throw new Error(`git add failed: ${addStderr}`);
+
+  if (existing.length > 0) {
+    const { stdout: staged } = await git(cwd, ["diff", "--cached", "--name-only"]);
+    if (staged.trim() === "") return null; // nothing to commit in those paths
+  }
 
   const { code: commitCode, stdout, stderr } = await git(cwd, ["commit", "-m", message]);
   if (commitCode !== 0) {

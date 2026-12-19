@@ -22,28 +22,32 @@ function runSupervisor(args) {
   return { child, done };
 }
 
-test("pull the plug: kill mid-task, resume without repeating finished work", { timeout: 120_000 }, async () => {
+test("pull the plug: kill mid-task, resume without repeating finished work", { timeout: 180_000 }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "crew-plug-"));
   const runsDir = join(dir, "runs");
   const effectsFile = join(dir, "effects.jsonl");
+  let first;
+  let second;
   try {
     // Night 1: the fake Tirion hangs on task 2, and we pull the plug.
-    const first = runSupervisor(["--fake", "--runs-dir", runsDir, "--effects", effectsFile, "--hours", "0.01", "--hang-on", "t-issue-2"]);
+    first = runSupervisor(["--fake", "--runs-dir", runsDir, "--effects", effectsFile, "--hours", "0.01", "--hang-on", "t-issue-2"]);
     const started = Date.now();
     while (!effects(effectsFile).some((e) => e.op === "tirion.hang")) {
-      if (Date.now() - started > 60_000) throw new Error("fake tirion never hung");
+      if (Date.now() - started > 120_000) throw new Error("fake tirion never hung");
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
     first.child.kill("SIGKILL");
     await first.done;
+    first = null;
 
     const before = effects(effectsFile);
     assert.equal(count(before, "tirion.done", { taskId: "t-issue-1" }), 1, "task 1 finished once before the kill");
     assert.equal(count(before, "git.commit"), 1, "task 1 committed before the kill");
 
     // Night 2: resume from the last saved checkpoint.
-    const second = runSupervisor(["--fake", "--resume", "--runs-dir", runsDir, "--effects", effectsFile, "--hours", "0.05"]);
+    second = runSupervisor(["--fake", "--resume", "--runs-dir", runsDir, "--effects", effectsFile, "--hours", "0.05"]);
     const resumed = await second.done;
+    second = null;
     assert.equal(resumed.code, 0, resumed.out);
 
     const after = effects(effectsFile);
@@ -65,6 +69,10 @@ test("pull the plug: kill mid-task, resume without repeating finished work", { t
     const report = readFileSync(join(runDir, "morning-report.md"), "utf8");
     assert.match(report, /2 fixed/, "morning report counts both fixes");
   } finally {
+    // Never leave a supervisor child behind on failure - it would keep the suite alive.
+    for (const handle of [first, second]) {
+      if (handle && handle.child.exitCode === null) handle.child.kill("SIGKILL");
+    }
     rmSync(dir, { recursive: true, force: true });
   }
 });

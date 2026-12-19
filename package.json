@@ -8,7 +8,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test --test-concurrency=1",
     "crew": "node src/crew/supervisor.mjs",
     "crew:resume": "node src/crew/supervisor.mjs --resume",
     "report": "node src/crew/report.mjs"

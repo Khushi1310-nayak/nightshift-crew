@@ -129,7 +129,7 @@ export function buildRealDeps({ cfg, runDir, store }) {
     sonar,
     provider,
     git: {
-      commitAll: (message) => gitops.commitAll(cfg.root, message),
+      commitAll: (message, paths) => gitops.commitAll(cfg.root, message, paths),
       push: () => gitops.push(cfg.root),
       revertCommit: (sha) => gitops.revertCommit(cfg.root, sha),
       hasCommit: (sha) => gitops.hasCommit(cfg.root, sha),

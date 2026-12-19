@@ -21,7 +21,7 @@ import { tool } from "@future-agi/omega-core";
  */
 export function createCrewTools(deps) {
   const { root, runDir, sonar, git, runTirionImpl, getState, saveState, appendEvent } = deps;
-  const testArgs = deps.testArgs ?? ["--test", "test/target"];
+  const testArgs = deps.testArgs ?? ["--test", "test/target/*.test.mjs"];
 
   const taskDir = (taskId) => join(runDir, "tasks", taskId);
   const taskOf = (taskId) => {
@@ -104,7 +104,10 @@ export function createCrewTools(deps) {
     execute: async ({ taskId, issueKey }) => {
       const task = taskOf(taskId);
       if (task.commitSha && (await git.hasCommit(task.commitSha))) return { sha: task.commitSha, skipped: true };
-      const sha = await git.commitAll(`fix(${issueKey}): ${task.rule ?? "sonar issue"}\n\nNight Shift crew task ${taskId}.`);
+      const sha = await git.commitAll(
+        `fix(${issueKey}): ${task.rule ?? "sonar issue"}\n\nNight Shift crew task ${taskId}.`,
+        ["src", "test", "docs", "package.json", "package-lock.json", "sonar-project.properties", "README.md"]
+      );
       if (!sha) {
         appendEvent({ kind: "commit.empty", taskId });
         return { sha: null, skipped: "no-changes" };
