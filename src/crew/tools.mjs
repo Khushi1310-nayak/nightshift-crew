@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, readdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { tool } from "@future-agi/omega-core";
 
@@ -198,6 +198,12 @@ export function createCrewTools(deps) {
       }
 
       if (verdict === "retry" && (task.attempts ?? 1) < 2) {
+        // Archive the checkpoint and the Tirion log, or the next attempt would
+        // just replay the old result instead of trying again.
+        const checkpoint = join(runDir, "checkpoints", `${taskId}.json`);
+        if (existsSync(checkpoint)) renameSync(checkpoint, `${checkpoint}.attempt${task.attempts ?? 1}`);
+        const log = join(runDir, "tirion", `${taskId}.log`);
+        if (existsSync(log)) renameSync(log, `${log}.attempt${task.attempts ?? 1}`);
         updateTask(taskId, { status: "queued", commitSha: null, analysisRevision: null, tirionSession: null, reason });
         appendEvent({ kind: "task.retried", taskId, detail: reason });
         return { status: "queued", decision: verdict };
