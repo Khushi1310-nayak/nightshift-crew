@@ -145,11 +145,29 @@ export function buildRealDeps({ cfg, runDir, store }) {
 }
 
 /** Next task: an interrupted one (resume it) first, then the queue. */
-export function pickTask(state) {
-  const interrupted = state.queue.find((task) => TRANSIENT.includes(task.status) && (task.attempts ?? 0) < 2);
+export function pickTask(state, now = Date.now()) {
+  const eligible = (task) => !task.eligibleAt || Date.parse(task.eligibleAt) <= now;
+  const interrupted = state.queue.find((task) => TRANSIENT.includes(task.status) && (task.attempts ?? 0) < 2 && eligible(task));
   if (interrupted) return { task: interrupted, resuming: true };
-  const queued = state.queue.find((task) => task.status === "queued" && (task.attempts ?? 0) < 2);
+  const queued = state.queue.find((task) => task.status === "queued" && (task.attempts ?? 0) < 2 && eligible(task));
   return queued ? { task: queued, resuming: false } : null;
+}
+
+/**
+ * Record a failed attempt. A rate limit or quota error is not the task's
+ * fault: requeue it with a cooldown instead of burning an attempt.
+ */
+export function settleFailure(item, detail) {
+  if (/429|rate.?limit|free-models-per-day|quota|too many requests/i.test(detail)) {
+    item.status = "queued";
+    item.attempts = Math.max(0, (item.attempts ?? 1) - 1);
+    item.eligibleAt = new Date(Date.now() + 45 * 60_000).toISOString();
+    item.reason = `rate limited; retry after ${item.eligibleAt}`;
+    return "requeued-after-rate-limit";
+  }
+  item.status = (item.attempts ?? 1) >= 2 ? "failed" : "queued";
+  item.reason = detail;
+  return item.status;
 }
 
 async function runOneTask({ task, resuming }, deps) {
@@ -165,12 +183,22 @@ async function runOneTask({ task, resuming }, deps) {
   deps.appendEvent({ kind: "task.picked", taskId: current.taskId, detail: resuming ? "resume" : `attempt ${current.attempts}` });
 
   try {
-    await runTask({ task: current, deps });
+    const outcome = await runTask({ task: current, deps });
+    // A workflow can end "failed" without throwing (e.g. the model was rate-limited
+    // past its retries). Settle it so the shift keeps going.
+    if (outcome?.status === "failed") {
+      const detail = String(outcome.output?.error ?? "workflow failed").slice(0, 300);
+      deps.appendEvent({ kind: "task.error", taskId: current.taskId, detail });
+      const after = deps.getState();
+      const item = after.queue.find((entry) => entry.taskId === task.taskId);
+      settleFailure(item, detail);
+      deps.saveState(after);
+    }
   } catch (error) {
     deps.appendEvent({ kind: "task.error", taskId: current.taskId, detail: String(error?.message ?? error).slice(0, 300) });
     const after = deps.getState();
     const item = after.queue.find((entry) => entry.taskId === task.taskId);
-    if (TRANSIENT.includes(item.status)) item.status = (item.attempts ?? 1) >= 2 ? "failed" : "queued";
+    if (TRANSIENT.includes(item.status)) settleFailure(item, String(error?.message ?? error).slice(0, 300));
     deps.saveState(after);
   }
 

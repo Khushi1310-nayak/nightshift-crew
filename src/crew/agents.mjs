@@ -36,6 +36,7 @@ export function fixerAgent(model) {
       "- names the issue (rule + message) and the file and line,",
       "- asks to fix ONLY this issue, keeping the public API and behaviour unchanged,",
       "- forbids unrelated refactors, new dependencies and linter config changes,",
+      "- tells Tirion NOT to call any MCP tools (mcp__*): all the context it needs is in the prompt,",
       "- requires `node --test test/target` to pass when done.",
       "If the tool reports a non-zero exit, say so in your summary and list what is still open.",
       "After the tool returns, answer with STRICT JSON only:",
