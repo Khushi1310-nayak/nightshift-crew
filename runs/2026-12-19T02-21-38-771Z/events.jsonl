@@ -1,0 +1,11 @@
+{"kind":"run.started","detail":"pid 22016, 1h shift","ts":"2026-12-19T02:21:38.777Z"}
+{"kind":"queue.refilled","detail":"7 new issues","ts":"2026-12-19T02:21:40.246Z"}
+{"kind":"task.picked","taskId":"t-AaKDEMluXNNEqrSuDli2","detail":"attempt 1","ts":"2026-12-19T02:21:40.249Z"}
+{"kind":"task.prepared","taskId":"t-AaKDEMluXNNEqrSuDli2","detail":"javascript:S3923 undefined:null","ts":"2026-12-19T02:21:40.903Z"}
+{"kind":"tirion.started","taskId":"t-AaKDEMluXNNEqrSuDli2","ts":"2026-12-19T02:21:46.622Z"}
+{"kind":"tirion.finished","taskId":"t-AaKDEMluXNNEqrSuDli2","detail":"exit 1","ts":"2026-12-19T02:27:29.369Z"}
+{"kind":"tirion.started","taskId":"t-AaKDEMluXNNEqrSuDli2","ts":"2026-12-19T02:27:34.701Z"}
+{"kind":"tirion.finished","taskId":"t-AaKDEMluXNNEqrSuDli2","detail":"exit 1","ts":"2026-12-19T02:44:52.395Z"}
+{"kind":"tirion.started","taskId":"t-AaKDEMluXNNEqrSuDli2","ts":"2026-12-19T02:44:55.455Z"}
+{"kind":"tirion.finished","taskId":"t-AaKDEMluXNNEqrSuDli2","detail":"exit 0 sess_215985fe060f5cf2","ts":"2026-12-19T02:49:07.537Z"}
+{"kind":"tests.finished","taskId":"t-AaKDEMluXNNEqrSuDli2","detail":"failed","ts":"2026-12-19T02:49:20.620Z"}
